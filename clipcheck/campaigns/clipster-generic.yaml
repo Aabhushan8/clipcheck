@@ -1,0 +1,25 @@
+name: clipster-generic
+description: >
+  Generic baseline for Clipster-style clipping campaigns: vertical clip,
+  #ad disclosure, moderate duration window.
+video:
+  duration:
+    min: 25
+    max: 90
+  aspect_ratio: "9:16"
+  min_width: 720
+  min_height: 1280
+  max_size_mb: 150
+  require_audio: true
+  allowed_containers:
+    - mp4
+    - mov
+caption:
+  required_hashtags:
+    - "#ad"
+  required_phrases: []
+  banned_phrases:
+    - "guaranteed"
+  min_length: 15
+  max_length: 1500
+  require_ad_disclosure: true

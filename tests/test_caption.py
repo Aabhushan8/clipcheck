@@ -1,0 +1,100 @@
+"""Unit tests: caption rule checks."""
+from clipcheck.checks import caption as c
+
+
+RULES = {
+    "required_hashtags": ["#DontLieToMe", "#ad"],
+    "required_phrases": ["Don't Lie To Me, an iHeart podcast"],
+    "banned_phrases": ["buy views", "bot"],
+    "min_length": 30,
+    "max_length": 2200,
+    "require_ad_disclosure": True,
+}
+
+GOOD = ("This dating story is WILD 😂 You won't believe what Lisa said! "
+        "#DontLieToMe #ad Don't Lie To Me, an iHeart podcast — new episodes weekly!")
+
+
+def by_name(outcomes, name):
+    return next(o for o in outcomes if o.name == name)
+
+
+def test_all_pass_good_caption():
+    outcomes = c.run_checks(GOOD, RULES)
+    assert outcomes and all(o.passed for o in outcomes)
+
+
+def test_hashtag_case_insensitive():
+    o = by_name(c.run_checks(GOOD.replace("#DontLieToMe", "#dontlietome"), RULES),
+                "hashtag:#dontlietome")
+    assert o.passed
+
+
+def test_hashtag_missing_fix():
+    o = by_name(c.run_checks("a plain caption with enough characters here #ad", RULES),
+                "hashtag:#dontlietome")
+    assert not o.passed and "Add the hashtag #dontlietome" in o.fix
+
+
+def test_hashtag_boundary():
+    # #adventures must not satisfy required #ad
+    outcomes = c.run_checks("x" * 40 + " #adventures #DontLieToMe", RULES)
+    assert not by_name(outcomes, "hashtag:#ad").passed
+
+
+def test_required_phrase_missing():
+    o = by_name(c.run_checks("long enough caption with #DontLieToMe and #ad hashtags here", RULES),
+                "phrase:Don't Lie To Me, an iHeart podcast")
+    assert not o.passed and "Include this exact phrase" in o.fix
+
+
+def test_banned_phrase_fail():
+    o = by_name(c.run_checks(GOOD + " buy views", RULES), "banned:buy views")
+    assert not o.passed and "Remove the banned phrase" in o.fix
+
+
+def test_banned_word_boundary_no_false_positive():
+    # "robot" must not trip banned "bot"
+    outcomes = c.run_checks(GOOD.replace("WILD", "robot"), RULES)
+    assert by_name(outcomes, "banned:bot").passed
+
+
+def test_min_length_fail():
+    o = by_name(c.run_checks("short #ad", RULES), "caption_min_length")
+    assert not o.passed and "30" in o.fix
+
+
+def test_max_length_fail():
+    o = by_name(c.run_checks("x" * 2201, RULES), "caption_max_length")
+    assert not o.passed and "2200" in o.fix
+
+
+def test_ad_disclosure_variants():
+    for variant in ["#ad", "#AD", "#sponsored", "paid partnership with iHeart"]:
+        outcomes = c.run_checks("y" * 40 + " " + variant, {"require_ad_disclosure": True})
+        assert by_name(outcomes, "ad_disclosure").passed, variant
+
+
+def test_ad_disclosure_missing_fix():
+    o = by_name(c.run_checks("y" * 40, {"require_ad_disclosure": True}), "ad_disclosure")
+    assert not o.passed and "#ad" in o.fix
+
+
+def test_empty_caption():
+    outcomes = c.run_checks("", RULES)
+    fails = [o for o in outcomes if not o.passed]
+    assert len(fails) >= 4  # length, hashtags, phrase, disclosure
+
+
+def test_unicode_emoji_caption_no_crash():
+    outcomes = c.run_checks("🎉" * 500 + " #ad #DontLieToMe", RULES)
+    assert isinstance(outcomes, list)
+
+
+def test_huge_caption_no_crash():
+    outcomes = c.run_checks("x" * 1_000_000 + " #ad", RULES)
+    assert not by_name(outcomes, "caption_max_length").passed
+
+
+def test_empty_rules_pass_everything():
+    assert c.run_checks("", {}) == []

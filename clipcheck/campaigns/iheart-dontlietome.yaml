@@ -1,0 +1,31 @@
+name: iheart-dontlietome
+description: >
+  Rules for the iHeartPodcasts "Don't Lie To Me" campaign on Vyro ($2 per 1K
+  views): minimum 30s clips, hashtags #DontLieToMe + #ad, mandatory caption with
+  CTA and the podcast name, unique clips/captions, no watermarks/logos,
+  no paid boosting/botting.
+video:
+  duration:
+    min: 30
+    max: 180
+  aspect_ratio: "9:16"
+  min_width: 720
+  min_height: 1280
+  max_size_mb: 250
+  require_audio: true
+  allowed_containers:
+    - mp4
+    - mov
+caption:
+  required_hashtags:
+    - "#DontLieToMe"
+    - "#ad"
+  required_phrases:
+    - "Don't Lie To Me, an iHeart podcast"
+  banned_phrases:
+    - "bot"
+    - "fake views"
+    - "buy views"
+  min_length: 30
+  max_length: 2200
+  require_ad_disclosure: true

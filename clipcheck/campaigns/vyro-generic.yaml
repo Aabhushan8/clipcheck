@@ -1,0 +1,27 @@
+name: vyro-generic
+description: >
+  Generic baseline for Vyro-style content-reward campaigns: vertical short clip,
+  #ad disclosure, and strict banned-phrase list.
+video:
+  duration:
+    min: 30
+    max: 120
+  aspect_ratio: "9:16"
+  min_width: 720
+  min_height: 1280
+  max_size_mb: 200
+  require_audio: true
+  allowed_containers:
+    - mp4
+    - mov
+caption:
+  required_hashtags:
+    - "#ad"
+  required_phrases: []
+  banned_phrases:
+    - "bot"
+    - "fake views"
+    - "buy views"
+  min_length: 20
+  max_length: 2200
+  require_ad_disclosure: true

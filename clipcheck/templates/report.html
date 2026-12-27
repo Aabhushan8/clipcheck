@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClipCheck report — {{ campaign }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <h1>Report: {{ video_name }}</h1>
+    <p class="sub">Campaign: <strong>{{ campaign }}</strong> ·
+    {{ report.outcomes|selectattr('passed')|list|length }}/{{ report.outcomes|length }} checks passed</p>
+
+    {% if report.passed %}
+      <div class="banner pass-banner">✅ PASS — looks ready to post!</div>
+    {% else %}
+      <div class="banner fail-banner">❌ FAIL — fix the items below, then re-check.</div>
+    {% endif %}
+
+    {% if report.meta and report.meta.width %}
+    <p class="meta">Duration: {{ '%.1f'|format(report.meta.duration_s) }}s ·
+    {{ report.meta.width }}×{{ report.meta.height }} ({{ report.meta.aspect_label }}) ·
+    Audio: {{ 'yes' if report.meta.has_audio else 'no' }} ·
+    {{ report.meta.container|upper }} · {{ report.meta.size_mb }} MB</p>
+    {% endif %}
+
+    {% for o in report.outcomes %}
+    <div class="check {{ 'pass' if o.passed else 'fail' }}">
+      <span class="badge">{{ 'PASS' if o.passed else 'FAIL' }}</span>
+      <strong>{{ o.name }}</strong><br>
+      <span class="detail">{{ o.detail }}</span>
+      {% if not o.passed and o.fix %}
+      <div class="fix">🛠 FIX: {{ o.fix }}</div>
+      {% endif %}
+    </div>
+    {% endfor %}
+
+    <div class="row">
+      <form action="{{ url_for('download', fmt='html') }}" method="post">
+        <input type="hidden" name="report_json" value='{{ report.to_dict()|tojson }}'>
+        <button class="btn secondary" type="submit">⬇ Download HTML report</button>
+      </form>
+      <form action="{{ url_for('download', fmt='json') }}" method="post">
+        <input type="hidden" name="report_json" value='{{ report.to_dict()|tojson }}'>
+        <button class="btn secondary" type="submit">⬇ Download JSON report</button>
+      </form>
+    </div>
+
+    <p style="margin-top:22px"><a class="back" href="{{ url_for('index') }}">← Check another clip</a></p>
+  </div>
+</div>
+</body>
+</html>

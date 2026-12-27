@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClipCheck — pre-flight check your clip</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <h1>🎬 ClipCheck</h1>
+    <p class="sub">Check your clip against the campaign rules <em>before</em> you post.
+    Your video stays on this machine — nothing is uploaded anywhere.</p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="flash">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    <form action="{{ url_for('check') }}" method="post" enctype="multipart/form-data">
+      <label for="campaign">1. Campaign</label>
+      <select name="campaign" id="campaign" required>
+        <option value="">— choose a campaign —</option>
+        {% for c in campaigns %}
+        <option value="{{ c.name }}">{{ c.name }} — {{ c.description.splitlines()[0][:80] }}</option>
+        {% endfor %}
+      </select>
+
+      <label for="video">2. Your video clip</label>
+      <div class="drop" onclick="document.getElementById('video').click()">
+        📁 Click to choose your video file (MP4/MOV)
+        <input type="file" id="video" name="video" accept="video/*" style="display:none" required
+               onchange="this.parentElement.firstChild.textContent='✅ '+this.files[0].name+' — click to change';">
+      </div>
+
+      <label for="caption">3. Your caption (paste exactly as you'll post it)</label>
+      <textarea name="caption" id="caption" placeholder="Paste your caption here, hashtags and all…"></textarea>
+
+      <button class="btn" type="submit">Check my clip ✅</button>
+    </form>
+    <p class="hint">ClipCheck v1.0.0 · runs 100% locally</p>
+  </div>
+</div>
+</body>
+</html>
