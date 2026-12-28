@@ -2,6 +2,17 @@
 
 All notable changes to ClipCheck.
 
+## [Unreleased]
+
+### Fixed
+- Campaign profile validation now rejects well-typed but nonsense values
+  that previously passed and then silently always-passed, always-failed, or
+  crashed a check: negative/zero limits, booleans where numbers belong
+  (`min_width: true`), malformed aspect ratios (`"9:0"` crashed the aspect
+  check with a division by zero), empty banned/required phrases, hashtags
+  with spaces, and containers written as `".mp4"`. `validate-profile`
+  explains each one.
+
 ## [1.0.0] — 2026-10-18
 
 Initial release.

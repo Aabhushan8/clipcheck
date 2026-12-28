@@ -88,3 +88,53 @@ def test_validate_binary_profile_file_no_traceback(tmp_path):
     p.write_bytes(bytes(range(256)) * 64)
     errors = cp.validate_profile_file(str(p))
     assert errors and any("UTF-8" in e for e in errors)
+
+
+@pytest.mark.parametrize("profile,field", [
+    # Well-typed but nonsense values used to pass validation, then
+    # always-pass / always-fail / crash the check they configure.
+    ({"name": "x", "video": {"aspect_ratio": "9:0"}}, "aspect_ratio"),
+    ({"name": "x", "video": {"aspect_ratio": "banana"}}, "aspect_ratio"),
+    ({"name": "x", "video": {"aspect_ratio": "-9:16"}}, "aspect_ratio"),
+    ({"name": "x", "video": {"min_width": -720}}, "min_width"),
+    ({"name": "x", "video": {"min_height": 0}}, "min_height"),
+    ({"name": "x", "video": {"max_size_mb": -1}}, "max_size_mb"),
+    ({"name": "x", "video": {"duration": {"min": -5}}}, "duration.min"),
+    ({"name": "x", "video": {"duration": {"max": 0}}}, "duration.max"),
+    ({"name": "x", "caption": {"min_length": -1}}, "min_length"),
+    ({"name": "x", "caption": {"max_length": 0}}, "max_length"),
+    ({"name": "  ", "video": {"min_width": 720}}, "name"),
+    ({"name": "x", "video": {"allowed_containers": [".mp4"]}}, "allowed_containers"),
+    ({"name": "x", "video": {"allowed_containers": [123]}}, "allowed_containers"),
+    ({"name": "x", "caption": {"required_hashtags": ["#my tag"]}}, "required_hashtags"),
+    ({"name": "x", "caption": {"required_hashtags": [""]}}, "required_hashtags"),
+    ({"name": "x", "caption": {"banned_phrases": [""]}}, "banned_phrases"),
+    ({"name": "x", "caption": {"required_phrases": [None]}}, "required_phrases"),
+])
+def test_nonsense_values_explained(profile, field):
+    errors = cp.validate_profile_data(profile)
+    assert any(field in e for e in errors), errors
+
+
+def test_bool_is_not_a_number():
+    # YAML `min_width: true` — bool subclasses int, must not pass as 1px.
+    errors = cp.validate_profile_data({"name": "x", "video": {"min_width": True}})
+    assert any("min_width" in e and "bool" in e for e in errors)
+    errors = cp.validate_profile_data(
+        {"name": "x", "video": {"duration": {"min": True}}})
+    assert any("duration.min" in e for e in errors)
+
+
+def test_non_finite_number_explained():
+    errors = cp.validate_profile_data(
+        {"name": "x", "video": {"max_size_mb": float("inf")}})
+    assert any("max_size_mb" in e and "finite" in e for e in errors)
+
+
+def test_edge_values_still_valid():
+    # Zero minimums and a hashtag written without '#' are legitimate.
+    profile = {"name": "x",
+               "video": {"duration": {"min": 0, "max": 90},
+                         "aspect_ratio": "1:1", "allowed_containers": ["mp4"]},
+               "caption": {"min_length": 0, "required_hashtags": ["ad"]}}
+    assert cp.validate_profile_data(profile) == []

@@ -27,4 +27,13 @@ caption:                          # optional
   require_ad_disclosure: true     # boolean — #ad, #sponsored, "paid partnership", etc.
 ```
 
+Validation also rejects values that are the right type but cannot work:
+negative or zero limits (`min_width: -720`, `max_length: 0`), a boolean where
+a number belongs (`min_width: true`), an aspect ratio that is not two
+positive whole numbers (`"9:0"`), empty entries in the phrase/hashtag/
+container lists, a hashtag with spaces (`"#my tag"`), and a container written
+with a dot (`".mp4"` instead of `"mp4"`). Each error names the field and the
+fix, so a typo is caught by `validate-profile` instead of silently making a
+check always pass or always fail.
+
 Generate a starter file with: `python3 -m clipcheck new-campaign my-campaign`

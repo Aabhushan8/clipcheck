@@ -128,3 +128,10 @@ def test_missing_ffmpeg_hint(monkeypatch):
     with pytest.raises(v.DependencyError) as exc:
         v.require_ffmpeg()
     assert "apt install" in str(exc.value) and "brew install" in str(exc.value)
+
+
+def test_malformed_aspect_ratio_fails_instead_of_crashing():
+    # "9:0" used to raise ZeroDivisionError out of run_checks.
+    for wanted in ["9:0", "0:16", "-9:16", "banana"]:
+        o = by_name(v.run_checks(_meta(), {"aspect_ratio": wanted}), "aspect_ratio")
+        assert not o.passed, wanted

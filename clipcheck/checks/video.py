@@ -151,6 +151,8 @@ def _aspect_ok(meta: VideoMeta, wanted: str) -> bool:
         wn, wd = (int(x) for x in wanted.split(":"))
     except ValueError:
         return False
+    if wn <= 0 or wd <= 0:  # e.g. "9:0" from an unvalidated profile
+        return False
     if not meta.width or not meta.height:
         return False
     return abs((meta.width / meta.height) - (wn / wd)) < 0.02
