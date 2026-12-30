@@ -5,6 +5,15 @@ All notable changes to ClipCheck.
 ## [Unreleased]
 
 ### Fixed
+- Ad-disclosure detection no longer passes captions that disclose nothing.
+  The matcher substring-searched the caption, so "paid address" and
+  "paid advice" counted as "paid ad", "unpaid partnership" counted as
+  "paid partnership", and "self-promotion by me" counted as a promotion
+  disclosure. Every disclosure phrase is now word-bounded, an immediately
+  negated phrase ("not an advertisement", "not sponsored by anyone",
+  "no paid partnership here") no longer satisfies the check, and common
+  labels that previously read as missing disclosure are now recognised:
+  "sponsored by …", "paid promotion", and `#paidpartnership`.
 - Campaign profile validation now rejects well-typed but nonsense values
   that previously passed and then silently always-passed, always-failed, or
   crashed a check: negative/zero limits, booleans where numbers belong

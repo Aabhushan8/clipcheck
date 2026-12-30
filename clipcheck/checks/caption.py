@@ -15,9 +15,34 @@ from clipcheck.checks.video import CheckOutcome
 log = logging.getLogger("clipcheck.caption")
 
 # Detects paid-partnership disclosure: #ad, #sponsored, "paid partnership", etc.
+# Every alternative is word-bounded: without that, "paid address" and
+# "paid advice" matched "paid ad", and "unpaid partnership" matched
+# "paid partnership" — captions with no disclosure passed the check.
+# "promotion by" also excludes "self-promotion by …", which is not a
+# paid-partnership disclosure.
 DISCLOSURE_RE = re.compile(
-    r"(?i)(#ad\b|#ads\b|#sponsored\b|paid\s+partnership|paid\s+ad|advertisement|promotion\s+by)",
+    r"(?i)(#ad\b|#ads\b|#sponsored\b|#paidpartnership\b"
+    r"|\bpaid\s+partnership\b|\bpaid\s+promotion\b|\bpaid\s+ad\b"
+    r"|\bsponsored\s+by\b|\badvertisement\b"
+    r"|(?<!self-)(?<!self )\bpromotion\s+by\b)",
 )
+
+# A disclosure phrase immediately negated ("not an advertisement",
+# "not sponsored by anyone", "no paid partnership here") is the opposite
+# of a disclosure, so it must not satisfy the check. Anchored to the end
+# of the text before the match, so only immediate negation counts —
+# "not gonna lie, #ad" still passes.
+_NEGATION_RE = re.compile(
+    r"(?i)\b(?:not|no|never|isn't|isnt)\s+(?:a\s+|an\s+|the\s+)?$"
+)
+
+
+def _has_disclosure(text: str) -> bool:
+    """True if the caption contains a non-negated ad disclosure."""
+    for match in DISCLOSURE_RE.finditer(text):
+        if not _NEGATION_RE.search(text[:match.start()]):
+            return True
+    return False
 
 
 def _norm_tag(tag: str) -> str:
@@ -90,7 +115,7 @@ def run_checks(caption: str, rules: Dict[str, Any]) -> List[CheckOutcome]:
 
     # --- ad disclosure ---
     if rules.get("require_ad_disclosure"):
-        if DISCLOSURE_RE.search(text):
+        if _has_disclosure(text):
             outcomes.append(CheckOutcome("ad_disclosure", True,
                 "Paid-partnership disclosure detected (#ad or equivalent)."))
         else:
