@@ -59,6 +59,55 @@ def test_banned_word_boundary_no_false_positive():
     assert by_name(outcomes, "banned:bot").passed
 
 
+def test_banned_phrase_with_punctuation_edges():
+    # A plain \b<phrase>\b never matches these: there is no word boundary
+    # between a space and "#"/"$"/"@", or between "!"/"+" and a space,
+    # so the banned phrase silently never fired.
+    cases = [
+        ("#giveaway", "join my #giveaway now everyone"),
+        ("$100 free", "get $100 free today, no catch"),
+        ("free!", "this is free! wow, click now"),
+        ("c++", "learn c++ today in this clip"),
+        ("@everyone", "hey @everyone look at this"),
+        ("free money!", "free money! click the link"),
+        ("#GiveAway", "join my #giveaway now everyone"),
+    ]
+    for banned, caption in cases:
+        outcomes = c.run_checks(caption, {"banned_phrases": [banned]})
+        assert not by_name(outcomes, f"banned:{banned}").passed, (banned, caption)
+
+
+def test_banned_phrase_still_no_false_positives():
+    # Guarding only word-character edges must keep these clean.
+    cases = [
+        ("bot", "a robot dances in this clip"),
+        ("bot", "bots are not in this clip"),
+        ("#giveaway", "my #giveaways roundup, part two"),
+        ("free!", "unfree! is not a word I use"),
+        ("$100 free", "get $100 freedom fries today"),
+    ]
+    for banned, caption in cases:
+        outcomes = c.run_checks(caption, {"banned_phrases": [banned]})
+        assert by_name(outcomes, f"banned:{banned}").passed, (banned, caption)
+
+
+def test_banned_phrase_whitespace_variants():
+    # Extra spaces, tabs, or a line break must not evade the check.
+    for caption in ["buy views now", "buy  views now",
+                    "buy\tviews now", "buy\nviews now"]:
+        outcomes = c.run_checks(caption, {"banned_phrases": ["buy views"]})
+        assert not by_name(outcomes, "banned:buy views").passed, caption
+
+
+def test_banned_phrase_blank_never_fails_caption():
+    # validate-profile rejects blank entries; a direct caller passing one
+    # must not fail every caption.
+    for banned in ["", "   "]:
+        outcomes = c.run_checks("a perfectly fine caption",
+                                {"banned_phrases": [banned]})
+        assert by_name(outcomes, f"banned:{banned}").passed
+
+
 def test_min_length_fail():
     o = by_name(c.run_checks("short #ad", RULES), "caption_min_length")
     assert not o.passed and "30" in o.fix

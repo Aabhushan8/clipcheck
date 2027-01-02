@@ -5,6 +5,14 @@ All notable changes to ClipCheck.
 ## [Unreleased]
 
 ### Fixed
+- Banned phrases that start or end with punctuation now actually match.
+  The matcher wrapped every phrase in word boundaries (`\b…\b`), which
+  never match next to punctuation, so a campaign banning `#giveaway`,
+  `$100 free`, `free!`, or `c++` silently let every caption through.
+  Only word-character edges are guarded now — `bot` still does not hit
+  `robot`, and `#giveaway` does not hit `#giveaways` — and extra spaces,
+  tabs, or a line break inside a banned phrase (`buy\nviews`) no longer
+  evade the check.
 - Ad-disclosure detection no longer passes captions that disclose nothing.
   The matcher substring-searched the caption, so "paid address" and
   "paid advice" counted as "paid ad", "unpaid partnership" counted as

@@ -50,6 +50,27 @@ def _norm_tag(tag: str) -> str:
     return tag if tag.startswith("#") else f"#{tag}"
 
 
+def _contains_banned(text: str, phrase: str) -> bool:
+    """True if `phrase` appears in `text` as its own word/phrase.
+
+    A plain ``\\b<phrase>\\b`` never matches a phrase that starts or ends
+    with punctuation — "#giveaway", "$100 free", "free!", "c++" — because
+    there is no word boundary between a space and "#", or between "!"
+    and a space, so those banned phrases silently never fired. Guard
+    only the edges that are word characters (that is what stops "bot"
+    matching inside "robot" or "#giveaway" inside "#giveaways"), and
+    let any run of whitespace in the caption stand for the spaces in
+    the phrase, so "buy\\nviews" cannot slip past "buy views".
+    """
+    parts = phrase.split()
+    if not parts:
+        return False
+    core = r"\s+".join(re.escape(part) for part in parts)
+    left = r"(?<!\w)" if re.match(r"\w", parts[0]) else ""
+    right = r"(?!\w)" if re.search(r"\w$", parts[-1]) else ""
+    return re.search(left + core + right, text, re.IGNORECASE) is not None
+
+
 def run_checks(caption: str, rules: Dict[str, Any]) -> List[CheckOutcome]:
     """Run all configured caption rule checks. `rules` is the `caption:` section of a profile."""
     outcomes: List[CheckOutcome] = []
@@ -102,10 +123,10 @@ def run_checks(caption: str, rules: Dict[str, Any]) -> List[CheckOutcome]:
                 f"Missing required phrase: \"{phrase_s}\".",
                 f"Include this exact phrase in your caption: \"{phrase_s}\"."))
 
-    # --- banned phrases (word-boundary match to avoid false hits like "bot" in "robot") ---
+    # --- banned phrases (own-word match, so "bot" does not hit "robot") ---
     for banned in (rules.get("banned_phrases") or []):
         banned_s = str(banned)
-        if re.search(r"(?i)\b" + re.escape(banned_s) + r"\b", text):
+        if _contains_banned(text, banned_s):
             outcomes.append(CheckOutcome(f"banned:{banned_s[:40]}", False,
                 f"Banned phrase found: \"{banned_s}\".",
                 f"Remove the banned phrase \"{banned_s}\" from your caption."))
